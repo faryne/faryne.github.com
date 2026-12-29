@@ -3,9 +3,12 @@
 // @namespace      tw.maid.neko
 // @description    Grab artwork and host on neko.maid.tw domain. Supports Pixiv, Nico Seiga, and Tinami.
 // @description:zh 難以名狀的抓圖器：抓 Pixiv/Nico 靜畫/Tinami 作品的小工具 (現代化美化版)
-// @version        2.3
+// @version        2.4
+// @downloadURL    https://neko.maid.tw/nekomaid.user.js
+// @updateURL      https://neko.maid.tw/nekomaid.user.js
 // @match          *://www.pixiv.net/member_illust.php?*
 // @match          *://www.pixiv.net/artworks/*
+// @match          *://www.pixiv.net/en/artworks/*
 // @match          *://www.pixiv.com/en/artworks/*
 // @match          *://www.pixiv.com/member_illust.php?*
 // @match          *://seiga.nicovideo.jp/seiga/*
@@ -13,8 +16,11 @@
 // @grant          GM_xmlhttpRequest
 // @grant          GM_addStyle
 // @require        https://code.jquery.com/jquery-3.6.0.min.js
-// @copyright      Faryne, 2012-2026. <https://nekomaid.web.app/>
+// @copyright      Faryne, 2012-2026. <https://neko.maid.tw/>
 // ==/UserScript==
+
+// 這個檔案只留給舊網址安裝的人自動轉移，不再更新。
+// 原始檔在 https://github.com/faryne/integration 的 static_site/public/nekomaid.user.js
 
 (function() {
   'use strict';
@@ -25,7 +31,7 @@
     loadingText: "⌛ 正在處理中...",
     finishText: "✅ 抓取完成",
     hintText: "支援 Pixiv, Nico, Tinami",
-    copyrightUrl: "https://nekomaid.web.app/",
+    copyrightUrl: "https://neko.maid.tw/",
     apiUrl: "https://neko.maid.tw/retrieve.json"
   };
 
@@ -144,22 +150,22 @@
     const url = new URL(location.href);
     const host = url.hostname;
     const path = url.pathname;
-    
+
     if (host.includes('nicovideo.jp')) {
       const match = path.match(/\/seiga\/(im\d+)/);
       return match ? { site: 'nico', id: match[1] } : null;
-    } 
-    
+    }
+
     if (host.includes('pixiv')) {
       // 處理 /artworks/123
       const artMatch = path.match(/\/artworks\/(\d+)/);
       if (artMatch) return { site: 'pixiv', id: artMatch[1] };
-      
+
       // 處理 member_illust.php?illust_id=123
       const id = url.searchParams.get('illust_id');
       if (id) return { site: 'pixiv', id: id };
-    } 
-    
+    }
+
     if (host.includes('tinami')) {
       const match = path.match(/\/view\/(\d+)/);
       return match ? { site: 'tinami', id: match[1] } : null;
@@ -205,7 +211,7 @@
     const $container = $('<div id="ir-container"></div>')
       .data('artwork-id', info.id)
       .appendTo('body');
-    
+
     // 標題 (連向官網)
     $('<a class="ir-title" target="_blank"></a>')
       .attr('href', CONFIG.copyrightUrl)
@@ -215,10 +221,10 @@
     const $btn = $('<button class="ir-button"></button>')
       .text(CONFIG.defaultText)
       .appendTo($container);
-    
+
     // 提示文字
     $('<div class="ir-hint"></div>').text(CONFIG.hintText).appendTo($container);
-    
+
     const $result = $('<div class="ir-result" style="display:none;"></div>').appendTo($container);
 
     $btn.on('click', async () => {
@@ -254,7 +260,7 @@
         }
 
         $btn.text(CONFIG.finishText);
-        
+
         let resultHtml = `<strong>${CONFIG.finishText}</strong><br>`;
         const finalUrl = data.url || data.preview_url;
 
@@ -263,7 +269,7 @@
         } else {
           resultHtml += `<span style="color: #d93025;">⚠️ 找不到作品網址 (回傳資料不含 url)</span><div class="ir-debug"><strong>JSON 原始回傳：</strong><br>${JSON.stringify(data, null, 2)}</div>`;
         }
-        
+
         $result.html(resultHtml).show();
 
       } catch (err) {
